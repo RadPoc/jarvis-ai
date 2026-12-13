@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="JARVIS" />
+  <meta name="theme-color" content="#04060b" />
+  <meta name="description" content="JARVIS AI Windows Assistant Mark III Pro for iPhone" />
+
+  <link rel="manifest" href="/phone/manifest.json" />
+  <link rel="apple-touch-icon" href="/phone/icon-192.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/phone/icon-192.png" />
+  <link rel="stylesheet" href="/phone/style.css?v=0.6.0" />
+  <title>JARVIS MARK III PRO</title>
+  <script>
+    // Self-healing: clear legacy service workers and stale caches
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.getRegistrations().then((regs) => {
+        for (const reg of regs) reg.unregister();
+      });
+    }
+    if ('caches' in window) {
+      caches.keys().then((keys) => {
+        for (const k of keys) caches.delete(k);
+      });
+    }
+  </script>
+</head>
+<body>
+
+  <!-- ── Cyber Ambient Glow & HUD Grid Background ──────────────────────── -->
+  <div class="ambient-glow" id="ambient-glow"></div>
+  <div class="grid-overlay"></div>
+
+  <!-- ── Top Status Notification Banner ─────────────────────────────────── -->
+  <div id="error-banner" class="error-banner" hidden aria-live="assertive" role="alert"></div>
+
+  <!-- ── Main App Container ──────────────────────────────────────────────── -->
+  <div class="app-layout">
+
+    <!-- ── Header ───────────────────────────────────────────────────────── -->
+    <header class="header">
+      <div class="brand">
+        <div class="brand-row">
+          <span class="logo">JARVIS</span>
+          <span class="pro-badge">PRO</span>
+        </div>
+        <div class="sub-brand">MARK III &bull; STARK HUD</div>
+      </div>
+      <div class="header-tools">
+        <!-- Hands-Free Wake-Word Toggle -->
+        <button id="wake-toggle" class="wake-btn" aria-label="Mode Mains Libres" title="Mains Libres (Mot-clé 'Jarvis')">
+          <span class="wake-indicator"></span>
+          <span class="wake-icon">⚡</span>
+          <span class="wake-text" id="wake-text">Mains Libres</span>
+        </button>
+
+        <!-- TTS Voice Response Toggle -->
+        <button id="tts-toggle" class="icon-btn" aria-label="Activer ou désactiver la voix de JARVIS" title="Réponse Vocale JARVIS">
+          <span id="tts-icon">🗣️</span>
+        </button>
+
+        <!-- Sound SFX Toggle -->
+        <button id="sound-toggle" class="icon-btn" aria-label="Activer ou couper les effets sonores" title="Effets Sonores">
+          <span id="sound-icon">🔊</span>
+        </button>
+
+        <!-- Auth & API Key Configuration -->
+        <button id="auth-toggle" class="icon-btn" aria-label="Authentification distante" title="Sécurité & Clé API">
+          <span id="auth-icon">🔑</span>
+        </button>
+
+        <!-- Connection & Latency Badge -->
+        <div class="connection" id="connection" data-state="connecting" role="status" aria-live="polite">
+          <span class="connection-dot"></span>
+          <span id="conn-label">Connexion…</span>
+          <span id="latency-badge" class="latency-badge">—</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- ── Tactical Navigation Tab Bar ──────────────────────────────────── -->
+    <nav class="hud-nav" aria-label="Navigation principale">
+      <button class="nav-tab active" data-tab="hud">
+        <span class="tab-icon">⚡</span>
+        <span class="tab-label">HUD VOCAL</span>
+      </button>
+      <button class="nav-tab" data-tab="remote">
+        <span class="tab-icon">🎮</span>
+        <span class="tab-label">TÉLÉCOMMANDE</span>
+      </button>
+      <button class="nav-tab" data-tab="console">
+        <span class="tab-icon">📜</span>
+        <span class="tab-label">CONSOLE</span>
+        <span class="tab-badge" id="nav-history-badge">0</span>
+      </button>
+    </nav>
+
+    <!-- ── VIEW 1: HUD VOCAL (Core Arc Reactor & Quick Prompts) ─────────── -->
+    <main class="view-pane active" id="view-hud">
+      <!-- Holographic Arc-Reactor Core -->
+      <section class="arc-section" aria-label="Noyau Stark Arc-Reactor">
+        <div class="arc-reactor" id="arc-reactor" data-state="idle">
+          <!-- Outer Rotating Compass Ring -->
+          <svg class="gyro-ring outer" viewBox="0 0 220 220">
+            <circle class="ring-track" cx="110" cy="110" r="102" />
+            <circle class="ring-segment s1" cx="110" cy="110" r="102" stroke-dasharray="80 50" />
+            <circle class="ring-segment s2" cx="110" cy="110" r="102" stroke-dasharray="45 100" />
+            <!-- Tactical Tick marks -->
+            <line class="ring-tick" x1="110" y1="4" x2="110" y2="12" />
+            <line class="ring-tick" x1="110" y1="208" x2="110" y2="216" />
+            <line class="ring-tick" x1="4" y1="110" x2="12" y2="110" />
+            <line class="ring-tick" x1="208" y1="110" x2="216" y2="110" />
+          </svg>
+
+          <!-- Middle Counter-Rotating Ring -->
+          <svg class="gyro-ring middle" viewBox="0 0 170 170">
+            <circle class="ring-track" cx="85" cy="85" r="78" />
+            <circle class="ring-segment s3" cx="85" cy="85" r="78" stroke-dasharray="40 60" />
+            <circle class="ring-segment s4" cx="85" cy="85" r="78" stroke-dasharray="70 30" />
+          </svg>
+
+          <!-- Inner Fast Gyro Ring -->
+          <svg class="gyro-ring inner" viewBox="0 0 130 130">
+            <circle class="ring-track" cx="65" cy="65" r="58" />
+            <circle class="ring-segment s5" cx="65" cy="65" r="58" stroke-dasharray="30 30" />
+          </svg>
+
+          <!-- Central Arc Core Button (Tap to Speak) -->
+          <button class="core-btn" id="orb" data-state="idle" aria-label="Activer le microphone" aria-pressed="false">
+            <div class="core-glow"></div>
+            <div class="core-inner">
+              <span class="core-symbol" id="orb-icon">◉</span>
+            </div>
+          </button>
+        </div>
+
+        <!-- Live 16-Bar Audio Equalizer Visualizer -->
+        <div class="audio-waves" id="audio-waves" aria-hidden="true">
+          <span class="bar b1"></span>
+          <span class="bar b2"></span>
+          <span class="bar b3"></span>
+          <span class="bar b4"></span>
+          <span class="bar b5"></span>
+          <span class="bar b6"></span>
+          <span class="bar b7"></span>
+          <span class="bar b8"></span>
+          <span class="bar b9"></span>
+          <span class="bar b10"></span>
+          <span class="bar b11"></span>
+          <span class="bar b12"></span>
+          <span class="bar b13"></span>
+          <span class="bar b14"></span>
+          <span class="bar b15"></span>
+          <span class="bar b16"></span>
+        </div>
+
+        <div class="state-pill" id="state-label" data-state="idle">SYSTÈME PRÊT</div>
+        <p class="prompt-text" id="prompt-text">
+          Touchez le réacteur ou dites « Jarvis »
+        </p>
+
+        <!-- Dedicated Holographic Response Card in HUD -->
+        <div class="hud-response-card" id="hud-response-card" hidden>
+          <div class="hud-response-header">
+            <span class="hud-response-badge" id="hud-response-badge">💬 RÉPONSE JARVIS</span>
+            <div class="hud-audio-controls">
+              <span class="audio-state-badge" id="audio-state-badge" hidden></span>
+              <button class="btn-play-blocked" id="btn-play-blocked" hidden aria-label="Lancer la lecture audio">
+                🔊 Appuyez pour écouter
+              </button>
+              <button class="btn-replay-audio" id="btn-replay-audio" title="Réécouter la voix" hidden>🔊 Réécouter</button>
+            </div>
+          </div>
+          <div class="hud-response-body" id="hud-response-body"></div>
+          <div class="hud-response-sources" id="hud-response-sources" hidden></div>
+        </div>
+      </section>
+
+      <!-- Quick Suggestion Chips Carousel -->
+      <div class="suggestions-wrap" aria-label="Suggestions rapides">
+        <div class="section-micro-title">DIRECTIVES SUGGÉRÉES</div>
+        <div class="suggestions-scroll" id="suggestions">
+          <button class="chip" data-cmd="c'est quoi la capitale du Japon ?">🇯🇵 Capitale Japon ?</button>
+          <button class="chip" data-cmd="cherche les dernières nouvelles sur NVIDIA">📰 Actus NVIDIA</button>
+          <button class="chip" data-cmd="regarde mon écran">👁️ Regarde mon écran</button>
+          <button class="chip" data-cmd="raconte-moi une blague">😄 Raconte une blague</button>
+          <button class="chip" data-cmd="ouvre Spotify et joue Without Me d'Eminem">🎵 Joue Eminem</button>
+          <button class="chip" data-cmd="cherche Mastu sur YouTube">📺 YouTube Mastu</button>
+          <button class="chip" data-cmd="monte le volume">🔊 Volume +5%</button>
+          <button class="chip" data-cmd="mets le volume à 50">🎚 Volume 50%</button>
+          <button class="chip" data-cmd="pause">⏸ Pause</button>
+          <button class="chip" data-cmd="passe à la musique suivante">⏭ Suivant</button>
+          <button class="chip" data-cmd="ouvre Opera">🔴 Opera</button>
+          <button class="chip" data-cmd="ouvre Google">🌐 Google</button>
+          <button class="chip" data-cmd="ouvre la calculatrice">🧮 Calculatrice</button>
+          <button class="chip" data-cmd="verrouille le PC">🔒 Verrouille</button>
+          <button class="chip" data-cmd="mets le PC en veille">🌙 Veille</button>
+        </div>
+      </div>
+
+      <!-- Quick Compact HUD Feedback Display -->
+      <div class="card hud-status-card">
+        <div class="card-header">
+          <span class="card-title">STATUS DIRECTIVE</span>
+          <span class="indicator-live">● EN LIGNE</span>
+        </div>
+        <div class="hud-feedback-row">
+          <div class="hud-feedback-col">
+            <span class="box-label">DERNIER ORDRE</span>
+            <div class="hud-feedback-text" id="hud-last-cmd">—</div>
+          </div>
+          <div class="hud-feedback-col">
+            <span class="box-label">ÉTAT RÉPONSE</span>
+            <div class="hud-feedback-text active" id="hud-last-resp">En attente d'une directive…</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Remote Status & Telemetry Dashboard (V0.6) -->
+      <div class="card hud-status-card" id="remote-status-dashboard">
+        <div class="card-header">
+          <span class="card-title">TÉLÉMÉTRIE SERVEUR</span>
+          <span class="server-version-pill" id="hud-server-version">v0.6.0</span>
+        </div>
+        <div class="dashboard-grid">
+          <div class="dashboard-item">
+            <span class="dash-label">LIAISON</span>
+            <span class="dash-val" id="dash-connection-type">Détection…</span>
+          </div>
+          <div class="dashboard-item">
+            <span class="dash-label">LATENCE</span>
+            <span class="dash-val" id="dash-ping">—</span>
+          </div>
+          <div class="dashboard-item">
+            <span class="dash-label">MOTEUR IA</span>
+            <span class="dash-val online" id="dash-llm">Gemini 2.5</span>
+          </div>
+          <div class="dashboard-item">
+            <span class="dash-label">SYNTHÈSE</span>
+            <span class="dash-val online" id="dash-tts">Edge Neural</span>
+          </div>
+          <div class="dashboard-item">
+            <span class="dash-label">UPTIME</span>
+            <span class="dash-val" id="dash-uptime">—</span>
+          </div>
+          <div class="dashboard-item">
+            <span class="dash-label">ÉTAT VOCAL</span>
+            <span class="dash-val" id="dash-vocal-state">IDLE</span>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- ── VIEW 2: TÉLÉCOMMANDE PC (Tactile Control Deck) ────────────────── -->
+    <section class="view-pane" id="view-remote" aria-label="Télécommande tactile">
+
+      <!-- Tactile Volume Controller Card -->
+      <div class="card remote-card">
+        <div class="card-header">
+          <span class="card-title">VOLUME SYSTÈME</span>
+          <span class="volume-badge" id="vol-level-val">50%</span>
+        </div>
+
+        <!-- Custom Tactile Range Slider -->
+        <div class="vol-slider-wrap">
+          <span class="vol-slider-icon">🔉</span>
+          <input
+            type="range"
+            id="vol-slider"
+            class="hud-slider"
+            min="0"
+            max="100"
+            value="50"
+            step="1"
+            aria-label="Régler le volume du PC"
+          />
+          <span class="vol-slider-icon">🔊</span>
+        </div>
+
+        <!-- Volume Presets & Steppers -->
+        <div class="deck-row presets-row">
+          <button class="deck-btn" data-action="volume_set" data-param="level=0" aria-label="Couper le son">
+            <span class="btn-icon">🔇</span>
+            <span class="btn-text">0%</span>
+          </button>
+          <button class="deck-btn" data-action="volume_set" data-param="level=25" aria-label="Volume à 25%">
+            <span class="btn-icon">🔉</span>
+            <span class="btn-text">25%</span>
+          </button>
+          <button class="deck-btn" data-action="volume_set" data-param="level=50" aria-label="Volume à 50%">
+            <span class="btn-icon">🎚</span>
+            <span class="btn-text">50%</span>
+          </button>
+          <button class="deck-btn" data-action="volume_set" data-param="level=75" aria-label="Volume à 75%">
+            <span class="btn-icon">🔊</span>
+            <span class="btn-text">75%</span>
+          </button>
+          <button class="deck-btn" data-action="volume_set" data-param="level=100" aria-label="Volume à 100%">
+            <span class="btn-icon">📢</span>
+            <span class="btn-text">100%</span>
+          </button>
+        </div>
+
+        <!-- Volume Steppers -->
+        <div class="deck-row two-cols">
+          <button class="deck-btn" id="btn-vol-down" data-action="volume_down" data-param="step=5" aria-label="Baisser le volume">
+            <span class="btn-icon">🔉</span>
+            <span class="btn-text">-5%</span>
+          </button>
+          <button class="deck-btn" id="btn-vol-up" data-action="volume_up" data-param="step=5" aria-label="Augmenter le volume">
+            <span class="btn-icon">🔊</span>
+            <span class="btn-text">+5%</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Media Playback Card -->
+      <div class="card remote-card">
+        <div class="card-header">
+          <span class="card-title">LECTEUR MÉDIA</span>
+          <span class="card-sub">WINDOWS PLAYBACK</span>
+        </div>
+        <div class="deck-row">
+          <button class="deck-btn" id="btn-media-prev" data-action="media_previous" aria-label="Piste précédente">
+            <span class="btn-icon">⏮</span>
+            <span class="btn-text">Précédent</span>
+          </button>
+          <button class="deck-btn primary" id="btn-media-play" data-action="media_play_pause" aria-label="Lecture ou pause">
+            <span class="btn-icon">⏯</span>
+            <span class="btn-text">Play / Pause</span>
+          </button>
+          <button class="deck-btn" id="btn-media-next" data-action="media_next" aria-label="Piste suivante">
+            <span class="btn-icon">⏭</span>
+            <span class="btn-text">Suivant</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Quick App Launch Card -->
+      <div class="card remote-card">
+        <div class="card-header">
+          <span class="card-title">LANCEUR D'APPLICATIONS</span>
+          <span class="card-sub">RACCOURCIS DIRECTS</span>
+        </div>
+        <div class="deck-row apps-grid">
+          <button class="deck-btn app-btn" data-action="open_app" data-target="spotify">
+            <span class="btn-icon">🎵</span>
+            <span class="btn-text">Spotify</span>
+          </button>
+          <button class="deck-btn app-btn" data-action="open_app" data-target="opera">
+            <span class="btn-icon">🔴</span>
+            <span class="btn-text">Opera</span>
+          </button>
+          <button class="deck-btn app-btn" data-action="browser_open" data-param="url=https://www.youtube.com">
+            <span class="btn-icon">📺</span>
+            <span class="btn-text">YouTube</span>
+          </button>
+          <button class="deck-btn app-btn" data-action="open_app" data-target="chrome">
+            <span class="btn-icon">🌐</span>
+            <span class="btn-text">Edge / Web</span>
+          </button>
+          <button class="deck-btn app-btn" data-action="open_app" data-target="notepad">
+            <span class="btn-icon">📝</span>
+            <span class="btn-text">Notepad</span>
+          </button>
+          <button class="deck-btn app-btn" data-action="open_app" data-target="calculator">
+            <span class="btn-icon">🧮</span>
+            <span class="btn-text">Calculatrice</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Quick Workflows Card (V0.6) -->
+      <div class="card remote-card">
+        <div class="card-header">
+          <span class="card-title">MODES AUTOMATISÉS</span>
+          <span class="card-sub">WORKFLOWS DÉTERMINISTES</span>
+        </div>
+        <div class="workflow-grid">
+          <button class="workflow-btn" data-workflow="gaming_mode" aria-label="Activer le mode jeu">
+            <span class="workflow-icon">🎮</span>
+            <span class="workflow-name">Mode Jeu</span>
+            <span class="workflow-desc">Volume 40% & Discord</span>
+          </button>
+          <button class="workflow-btn" data-workflow="focus_mode" aria-label="Activer le mode concentration">
+            <span class="workflow-icon">🎯</span>
+            <span class="workflow-name">Concentration</span>
+            <span class="workflow-desc">Volume 15% & Bloc-notes</span>
+          </button>
+          <button class="workflow-btn" data-workflow="work_mode" aria-label="Activer le mode travail">
+            <span class="workflow-icon">💼</span>
+            <span class="workflow-name">Mode Travail</span>
+            <span class="workflow-desc">Volume 25% & Navigateur</span>
+          </button>
+          <button class="workflow-btn" data-workflow="music_mode" aria-label="Activer le mode musique">
+            <span class="workflow-icon">🎵</span>
+            <span class="workflow-name">Musique</span>
+            <span class="workflow-desc">Volume 50% & Spotify</span>
+          </button>
+          <button class="workflow-btn" data-workflow="good_night" aria-label="Activer le mode bonne nuit">
+            <span class="workflow-icon">🌙</span>
+            <span class="workflow-name">Bonne Nuit</span>
+            <span class="workflow-desc">Pause, Sourdine & Verrou</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- System Session & Power Card -->
+      <div class="card remote-card">
+        <div class="card-header">
+          <span class="card-title">SÉCURITÉ & SESSION PC</span>
+          <span class="card-sub">WIN32 DIRECT</span>
+        </div>
+        <div class="deck-row two-cols">
+          <button class="deck-btn action-lock" id="btn-sys-lock" data-action="system_lock" aria-label="Verrouiller le PC">
+            <span class="btn-icon">🔒</span>
+            <span class="btn-text">Verrouiller</span>
+          </button>
+          <button class="deck-btn action-sleep" id="btn-sys-sleep" data-action="system_sleep" aria-label="Mettre en veille le PC">
+            <span class="btn-icon">🌙</span>
+            <span class="btn-text">Mettre en veille</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── VIEW 3: CONSOLE & LOGS (Live AI Plan & History) ───────────────── -->
+    <section class="view-pane" id="view-console" aria-label="Console d'exécution et historique">
+
+      <!-- Live Command Console Card -->
+      <div class="card console-card" role="region" aria-label="Console de commande">
+        <div class="card-header">
+          <span class="card-title">CONSOLE DE COMMANDE</span>
+          <span class="indicator-live">● EN DIRECT</span>
+        </div>
+
+        <!-- Transcript Section -->
+        <div class="console-box">
+          <span class="box-label">COMMANDE REÇUE</span>
+          <div class="box-content" id="transcript-value">—</div>
+        </div>
+
+        <!-- Multi-Step AI Execution Plan Stepper -->
+        <div class="stepper-wrap" id="stepper-wrap" hidden>
+          <span class="box-label">PLAN D'ACTION IA DÉROULÉ</span>
+          <div class="stepper-list" id="stepper-list"></div>
+        </div>
+
+        <!-- Result / Status Section -->
+        <div class="console-box" id="result-box">
+          <span class="box-label">RÉPONSE DU SYSTÈME</span>
+          <div class="box-content" id="result-value">En attente d'une directive…</div>
+        </div>
+      </div>
+
+      <!-- Command History Drawer Card -->
+      <div class="card history-drawer" id="history-drawer">
+        <div class="card-header">
+          <span class="card-title">HISTORIQUE DES ACTIONS</span>
+          <div class="history-header-tools">
+            <span class="history-count" id="history-count">0</span>
+            <button class="btn-clear-history" id="btn-clear-history" title="Effacer l'historique">Effacer</button>
+          </div>
+        </div>
+        <div class="history-list" id="history-list">
+          <div class="history-empty">Aucune action enregistrée</div>
+        </div>
+      </div>
+    </section>
+
+  </div> <!-- /app-layout -->
+
+  <!-- ── Floating Bottom Action Dock (Persistent across all tabs) ────────── -->
+  <div class="bottom-dock">
+    <div class="dock-inner">
+      <!-- Direct Text Prompt Input -->
+      <div class="input-container">
+        <input
+          type="text"
+          id="text-input"
+          class="chat-input"
+          placeholder="Dites ou écrivez un ordre…"
+          autocomplete="off"
+          autocorrect="off"
+          autocapitalize="off"
+          spellcheck="false"
+          aria-label="Saisir un ordre pour JARVIS"
+        />
+        <button id="text-send-btn" class="send-btn" aria-label="Envoyer la commande">
+          <span>➤</span>
+        </button>
+      </div>
+
+      <!-- Main Glowing Voice Button (Tap-to-talk) -->
+      <button class="voice-btn" id="mic-btn" aria-label="Activer le micro">
+        <div class="voice-btn-glow"></div>
+        <span class="voice-icon" id="mic-icon">🎙</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Hidden Audio Player for Neural Voice Synthesis -->
+  <audio id="jarvis-voice-player" preload="auto" playsinline></audio>
+
+  <!-- Auth Configuration Modal (V0.6) -->
+  <div id="auth-modal" class="hud-modal" hidden>
+    <div class="hud-modal-backdrop"></div>
+    <div class="hud-modal-dialog">
+      <div class="card-header">
+        <span class="card-title">SÉCURITÉ & AUTHENTIFICATION</span>
+        <button class="btn-modal-close" id="btn-close-auth" aria-label="Fermer">✕</button>
+      </div>
+      <div class="auth-modal-body">
+        <p class="auth-description">
+          Pour autoriser l'accès distant via Tailscale ou réseau sécurisé, saisissez la clé d'API JARVIS (<code>JARVIS_API_KEY</code>).
+        </p>
+        <div class="auth-input-group">
+          <label for="auth-token-input" class="box-label">CLÉ D'ACCÈS SECRÈTE</label>
+          <input
+            type="password"
+            id="auth-token-input"
+            class="chat-input"
+            placeholder="Clé secrète Bearer…"
+            autocomplete="off"
+            spellcheck="false"
+          />
+        </div>
+        <div class="auth-status-info neutral" id="auth-status-info"></div>
+        <div class="auth-actions">
+          <button class="btn-secondary" id="btn-clear-auth">Effacer</button>
+          <button class="btn-primary" id="btn-save-auth">Enregistrer</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/phone/app.js?v=0.6.0" defer></script>
+</body>
+</html>
